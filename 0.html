@@ -1,0 +1,615 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Tajawal', sans-serif; direction: rtl; }
+  .app { min-height: 100vh; background: #0a0a1a; color: #fff; padding: 12px; }
+  .header { text-align: center; padding: 16px 0 20px; border-bottom: 1px solid #1e1e3a; margin-bottom: 16px; }
+  .logo { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #f59e0b, #ef4444, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1px; }
+  .logo-sub { font-size: 12px; color: #6b7280; margin-top: 2px; letter-spacing: 3px; text-transform: uppercase; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; background: #111128; border-radius: 12px; padding: 4px; }
+  .tab { flex: 1; padding: 8px; text-align: center; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s; color: #6b7280; }
+  .tab.active { background: #1e1e3a; color: #f59e0b; }
+  .section-title { font-size: 13px; font-weight: 700; color: #f59e0b; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .grid-rooms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+  .grid-ps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+  .station-card { background: #111128; border: 1.5px solid #1e1e3a; border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .station-card:hover { border-color: #f59e0b44; }
+  .station-card.active { background: #1a1a3a; border-color: #10b981; }
+  .station-card.active .s-dot { background: #10b981; box-shadow: 0 0 6px #10b981; }
+  .station-card.free .s-dot { background: #374151; }
+  .s-icon { font-size: 20px; margin-bottom: 4px; }
+  .s-name { font-size: 11px; color: #9ca3af; font-weight: 600; }
+  .s-price { font-size: 10px; color: #6b7280; margin-top: 2px; }
+  .s-timer { font-size: 13px; font-weight: 700; color: #10b981; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .s-dot { width: 7px; height: 7px; border-radius: 50%; position: absolute; top: 7px; left: 7px; transition: all 0.3s; }
+  .s-amount { font-size: 11px; color: #f59e0b; margin-top: 2px; font-weight: 700; }
+
+  .modal-overlay { position: fixed; inset: 0; background: #000000cc; display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal { background: #0f0f2a; border: 1px solid #2a2a4a; border-radius: 16px; padding: 20px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+  .modal h3 { font-size: 16px; font-weight: 700; color: #f59e0b; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .form-row { margin-bottom: 12px; }
+  .form-label { font-size: 12px; color: #9ca3af; margin-bottom: 5px; display: block; }
+  .form-input { width: 100%; background: #1a1a3a; border: 1px solid #2a2a4a; border-radius: 8px; padding: 9px 12px; color: #fff; font-size: 14px; font-family: 'Tajawal', sans-serif; direction: rtl; }
+  .form-input:focus { outline: none; border-color: #f59e0b; }
+  select.form-input option { background: #1a1a3a; }
+  .drinks-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .drink-item { background: #1a1a3a; border: 1px solid #2a2a4a; border-radius: 8px; padding: 8px; cursor: pointer; transition: all 0.2s; }
+  .drink-item:hover { border-color: #f59e0b55; }
+  .drink-item.selected { border-color: #f59e0b; background: #2a1a0a; }
+  .drink-name { font-size: 12px; color: #d1d5db; font-weight: 600; }
+  .drink-price { font-size: 11px; color: #f59e0b; }
+  .drink-qty { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .qty-btn { width: 22px; height: 22px; border-radius: 50%; border: none; background: #374151; color: #fff; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .qty-val { font-size: 13px; font-weight: 700; color: #fff; min-width: 16px; text-align: center; }
+  .btn { width: 100%; padding: 11px; border-radius: 10px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Tajawal', sans-serif; transition: all 0.2s; margin-top: 6px; }
+  .btn-start { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+  .btn-checkout { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; }
+  .btn-cancel { background: #1e1e3a; color: #9ca3af; border: 1px solid #2a2a4a; }
+  .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .bill-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1e1e3a; font-size: 13px; }
+  .bill-total { display: flex; justify-content: space-between; padding: 10px 0 0; font-size: 16px; font-weight: 800; color: #f59e0b; }
+  .bar-area { background: #111128; border: 1.5px solid #1e1e3a; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+  .bar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .bar-btn { background: #1e1e3a; border: 1px solid #2a2a4a; color: #f59e0b; border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: 'Tajawal', sans-serif; font-weight: 600; }
+  .orders-list { max-height: 200px; overflow-y: auto; }
+  .order-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #1a1a3a; font-size: 13px; }
+  .order-row:last-child { border-bottom: none; }
+  .badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+  .badge-pending { background: #2a1a0a; color: #f59e0b; }
+  .badge-done { background: #0a2a1a; color: #10b981; }
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: #111128; border: 1px solid #1e1e3a; border-radius: 10px; padding: 12px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 800; color: #f59e0b; }
+  .stat-label { font-size: 11px; color: #6b7280; margin-top: 3px; }
+  .rest-area { background: #111128; border: 1.5px dashed #2a2a4a; border-radius: 12px; padding: 14px; margin-bottom: 16px; text-align: center; }
+  .rest-text { font-size: 13px; color: #9ca3af; }
+  .rest-icon { font-size: 28px; margin-bottom: 6px; }
+  .empty-state { text-align: center; padding: 24px; color: #4b5563; font-size: 13px; }
+  .receipt-modal { background: #595978; border: 1px solid #2a2a4a; border-radius: 12px; padding: 16px; }
+  .receipt-header { text-align: center; border-bottom: 1px dashed #2a2a4a; padding-bottom: 12px; margin-bottom: 12px; }
+  .receipt-logo { font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #f59e0b, #ef4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .close-btn { background: none; border: none; color: #6b7280; font-size: 18px; cursor: pointer; float: left; }
+  .add-drink-bar { background: #1a1a3a; border: 1px solid #2a2a4a; border-radius: 8px; padding: 10px; margin-top: 10px; }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<div class="app" id="app">
+  <div class="header">
+    <div class="logo"> ☕ Hay goal 🎮 </div>
+    <div class="logo-sub">PlayStation & Café Cashier</div>
+  </div>
+
+  <div class="tabs" id="mainTabs">
+    <div class="tab active" onclick="showTab('floor1')">الدور الأول</div>
+    <div class="tab" onclick="showTab('floor2')">الدور التاني</div>
+    <div class="tab" onclick="showTab('bar')">البار</div>
+    <div class="tab" onclick="showTab('stats')">الحسابات</div>
+  </div>
+
+  <div id="floor1Tab">
+    <div class="section-title">🎮 أجهزة البلايستيشن — الدور الأول (30 جنيه/ساعة)</div>
+    <div class="grid-ps" id="psGrid"></div>
+    <div class="rest-area">
+      <div class="rest-icon">🛋️</div>
+      <div class="rest-text" style="font-weight:700; color:#d1d5db;">استراحة البار</div>
+      <div class="rest-text" style="margin-top:4px;">قعدة على البار — الدور الأول</div>
+    </div>
+  </div>
+
+  <div id="floor2Tab" style="display:none">
+    <div class="section-title">🚪 الغرف — الدور التاني (50 جنيه/ساعة)</div>
+    <div class="grid-rooms" id="roomsGrid"></div>
+    <div class="rest-area">
+      <div class="rest-icon">☕</div>
+      <div class="rest-text" style="font-weight:700; color:#d1d5db;">استراحة الروف</div>
+      <div class="rest-text" style="margin-top:4px;">قعدة على الاستراحة — الدور التاني</div>
+    </div>
+  </div>
+
+  <div id="barTab" style="display:none">
+    <div class="bar-area">
+      <div class="bar-header">
+        <div class="section-title" style="margin:0">🥤 طلبات البار المفتوحة</div>
+        <button class="bar-btn" onclick="openBarOrder()">+ طلب جديد</button>
+      </div>
+      <div class="orders-list" id="barOrdersList">
+        <div class="empty-state">مفيش طلبات دلوقتي</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="statsTab" style="display:none">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">إجمالي اليوم (جنيه)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-sessions">0</div>
+        <div class="stat-label">عدد الجلسات</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-rooms">0</div>
+        <div class="stat-label">إيراد الغرف</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-ps">0</div>
+        <div class="stat-label">إيراد البلايستيشن</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-drinks">0</div>
+        <div class="stat-label">إيراد المشاريب</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-active">0</div>
+        <div class="stat-label">جلسات شغالة دلوقتي</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-daily">0</div>
+        <div class="stat-label">دخل اليوم</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-monthly">0</div>
+        <div class="stat-label">دخل الشهر</div>
+      </div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- Session Modal -->
+<div class="modal-overlay" id="sessionModal" style="display:none">
+  <div class="modal">
+    <h3 id="modalTitle">🎮 تشغيل جهاز</h3>
+    <div class="form-row">
+      <label class="form-label">اسم العميل (اختياري)</label>
+      <input type="text" class="form-input" id="customerName" placeholder="اسم العميل...">
+    </div>
+    <div class="form-row" id="playersRow">
+      <label class="form-label">عدد اللاعبين</label>
+      <select class="form-input" id="playersCount">
+        <option value="1">لاعب واحد</option>
+        <option value="2">لاعبين</option>
+        <option value="3">3 لاعبين</option>
+        <option value="4">4 لاعبين</option>
+      </select>
+    </div>
+    <div style="margin-bottom:12px;">
+      <div class="form-label" style="margin-bottom:8px;">إضافة مشاريب (اختياري)</div>
+      <div class="drinks-grid" id="drinksGrid"></div>
+    </div>
+    <div style="background:#1a1a3a; border-radius:8px; padding:10px; margin-bottom:12px;">
+      <div class="bill-row"><span>سعر الساعة</span><span id="preview-rate" style="color:#f59e0b; font-weight:700;"></span></div>
+      <div class="bill-row"><span>مشاريب</span><span id="preview-drinks" style="color:#10b981; font-weight:700;">0 جنيه</span></div>
+    </div>
+    <button class="btn btn-start" onclick="startSession()">▶ ابدأ الجلسة</button>
+    <button class="btn btn-cancel" onclick="closeModal()">إلغاء</button>
+  </div>
+</div>
+
+<!-- Checkout Modal -->
+<div class="modal-overlay" id="checkoutModal" style="display:none">
+  <div class="modal">
+    <button class="close-btn" onclick="document.getElementById('checkoutModal').style.display='none'">✕</button>
+    <h3>💰 إنهاء الجلسة</h3>
+    <div class="receipt-modal" id="receiptContent"></div>
+    <div class="add-drink-bar">
+      <div class="form-label" style="margin-bottom:8px;">➕ إضافة مشاريب إضافية</div>
+      <div class="drinks-grid" id="extraDrinksGrid"></div>
+    </div>
+    <button class="btn btn-start" onclick="saveCurrentDrinks()" style="margin-top:10px;">💾 حفظ تعديل المشاريب</button>
+    <button class="btn btn-checkout" onclick="finalCheckout()" style="margin-top:14px;">✅ تحصيل الفاتورة</button>
+    <button class="btn btn-cancel" onclick="document.getElementById('checkoutModal').style.display='none'">رجوع</button>
+  </div>
+</div>
+
+<!-- Bar Order Modal -->
+<div class="modal-overlay" id="barModal" style="display:none">
+  <div class="modal">
+    <h3>🥤 طلب بار جديد</h3>
+    <div class="form-row">
+      <label class="form-label">اسم / رقم الطاولة</label>
+      <input type="text" class="form-input" id="barCustomer" placeholder="مثلاً: طاولة 1 أو محمد">
+    </div>
+    <div class="form-label" style="margin-bottom:8px;">اختار المشاريب</div>
+    <div class="drinks-grid" id="barDrinksGrid"></div>
+    <button class="btn btn-start" onclick="submitBarOrder()" style="margin-top:10px;">تأكيد الطلب</button>
+    <button class="btn btn-cancel" onclick="document.getElementById('barModal').style.display='none'">إلغاء</button>
+  </div>
+</div>
+
+<script>
+const DRINKS = [
+  { id:'tea', name:'شاي', price:10 },
+  { id:'coffee', name:'قهوة', price:15 },
+  { id:'nescafe', name:'نسكافيه', price:15 },
+  { id:'juice_m', name:'عصير مانجو', price:20 },
+  { id:'juice_g', name:'عصير جوافة', price:20 },
+  { id:'water', name:'مياه', price:5 },
+  { id:'pepsi', name:'بيبسي', price:15 } ,
+  { id:'milk', name:'شيك لبن', price:25 },
+  { id:'mocha', name:'موكا', price:30 },
+  { id:'latte', name:'لاتيه', price:30 },
+  { id:'sheesha_stone', name:'شيشة قص الحجر', price:10 },
+  { id:'sheesha_normal', name:'شيشة فواكه عادي', price:35 },
+  { id:'sheesha_lux', name:'شيشة فواكه فاخر', price:50 },
+  { id:'sheesha_hose', name:'لية طبي', price:15 },
+
+];
+const ROOMS = Array.from({length:7},(_,i)=>({id:`r${i+1}`,name:`غرفة ${i+1}`,rate:50,type:'room',floor:2}));
+const PS = Array.from({length:9},(_,i)=>({id:`ps${i+1}`,name:`PS ${i+1}`,rate:30,type:'ps',floor:1}));
+
+let sessions = {};
+let barOrders = [];
+let history = [];
+let selectedDrinks = {};
+let currentStation = null;
+let extraDrinks = {};
+let timerInterval = null;
+
+function saveData() {
+  localStorage.setItem('haygoal_sessions', JSON.stringify(sessions));
+  localStorage.setItem('haygoal_history', JSON.stringify(history));
+  localStorage.setItem('haygoal_barOrders', JSON.stringify(barOrders));
+}
+
+function loadData() {
+  sessions = JSON.parse(localStorage.getItem('haygoal_sessions') || '{}');
+  history = JSON.parse(localStorage.getItem('haygoal_history') || '[]');
+  barOrders = JSON.parse(localStorage.getItem('haygoal_barOrders') || '[]');
+}
+
+function getTodayRevenue() {
+  const today = new Date().toDateString();
+  return history.filter(h => new Date(h.endTime).toDateString() === today)
+    .reduce((a,h)=>a+h.finalTotal,0)
+    + barOrders.filter(o=>o.paid && new Date(o.id).toDateString()===today)
+    .reduce((a,o)=>a+o.total,0);
+}
+
+function getMonthRevenue() {
+  const now = new Date();
+  return history.filter(h => {
+    const d = new Date(h.endTime);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).reduce((a,h)=>a+h.finalTotal,0)
+    + barOrders.filter(o=>{
+      const d = new Date(o.id);
+      return o.paid && d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+    }).reduce((a,o)=>a+o.total,0);
+}
+
+
+function buildGrid(stations, gridId) {
+  const g = document.getElementById(gridId);
+  g.innerHTML = '';
+  stations.forEach(st => {
+    const s = sessions[st.id];
+    const div = document.createElement('div');
+    div.className = 'station-card' + (s ? ' active' : ' free');
+    div.id = 'card_' + st.id;
+    div.onclick = () => clickStation(st);
+    div.innerHTML = `
+      <div class="s-dot" id="dot_${st.id}"></div>
+      <div class="s-icon">${st.type==='room'?'🚪':'🎮'}</div>
+      <div class="s-name">${st.name}</div>
+      <div class="s-price">${st.rate} ج/ساعة</div>
+      <div class="s-timer" id="timer_${st.id}">${s ? formatTime(getElapsed(s.startTime)) : '00:00:00'}</div>
+      <div class="s-amount" id="amount_${st.id}">${s ? calcAmount(s)+' ج' : 'فاضي'}</div>
+    `;
+    g.appendChild(div);
+  });
+}
+
+function formatTime(secs) {
+  const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60), s = secs%60;
+  return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+}
+
+function getElapsed(startTime) {
+  return Math.floor((Date.now() - startTime) / 1000);
+}
+
+function calcAmount(s) {
+  const hrs = getElapsed(s.startTime) / 3600;
+  return Math.ceil(hrs * s.rate + s.drinksTotal);
+}
+
+function calcTimeAmount(s) {
+  const hrs = getElapsed(s.startTime) / 3600;
+  return Math.ceil(hrs * s.rate);
+}
+
+function clickStation(st) {
+  currentStation = st;
+  if (sessions[st.id]) {
+    openCheckout(st);
+  } else {
+    openStartModal(st);
+  }
+}
+
+function buildDrinksGrid(containerId, selObj, onChange) {
+  const g = document.getElementById(containerId);
+  g.innerHTML = '';
+  DRINKS.forEach(d => {
+    const qty = selObj[d.id] || 0;
+    const div = document.createElement('div');
+    div.className = 'drink-item' + (qty>0?' selected':'');
+    div.id = containerId+'_'+d.id;
+    div.innerHTML = `
+      <div class="drink-name">${d.name}</div>
+      <div class="drink-price">${d.price} جنيه</div>
+      <div class="drink-qty">
+        <button class="qty-btn" onclick="changeDrink('${containerId}','${d.id}',-1,${JSON.stringify(selObj).replace(/"/g,"'")},'${onChange}')">-</button>
+        <span class="qty-val" id="${containerId}_qty_${d.id}">${qty}</span>
+        <button class="qty-btn" onclick="changeDrink('${containerId}','${d.id}',1,null,'${onChange}')">+</button>
+      </div>
+    `;
+    g.appendChild(div);
+  });
+}
+
+function changeDrink(containerId, drinkId, delta, _, onChange) {
+  let obj = containerId === 'drinksGrid' ? selectedDrinks : (containerId === 'extraDrinksGrid' ? extraDrinks : barDrinksSelected);
+  obj[drinkId] = Math.max(0, (obj[drinkId]||0) + delta);
+  const qty = obj[drinkId];
+  const el = document.getElementById(containerId+'_qty_'+drinkId);
+  if (el) el.textContent = qty;
+  const card = document.getElementById(containerId+'_'+drinkId);
+  if (card) card.className = 'drink-item' + (qty>0?' selected':'');
+  if (onChange === 'updatePreview') updatePreview();
+  if (onChange === 'updateCheckout') updateCheckoutReceipt();
+}
+
+let barDrinksSelected = {};
+
+function openStartModal(st) {
+  selectedDrinks = {};
+  document.getElementById('customerName').value = '';
+  document.getElementById('playersRow').style.display = st.type==='ps' ? 'block' : 'none';
+  document.getElementById('modalTitle').textContent = st.type==='room' ? `🚪 تشغيل ${st.name}` : `🎮 تشغيل ${st.name}`;
+  document.getElementById('preview-rate').textContent = st.rate + ' جنيه/ساعة';
+  buildDrinksGrid('drinksGrid', selectedDrinks, 'updatePreview');
+  updatePreview();
+  document.getElementById('sessionModal').style.display = 'flex';
+}
+
+function updatePreview() {
+  let total = 0;
+  DRINKS.forEach(d => total += (selectedDrinks[d.id]||0)*d.price);
+  document.getElementById('preview-drinks').textContent = total + ' جنيه';
+}
+
+function startSession() {
+  const st = currentStation;
+  const drinksTotal = DRINKS.reduce((a,d)=>a+(selectedDrinks[d.id]||0)*d.price,0);
+  const drinksList = DRINKS.filter(d=>selectedDrinks[d.id]>0).map(d=>({...d,qty:selectedDrinks[d.id]}));
+  sessions[st.id] = {
+    stationId: st.id, stationName: st.name, type: st.type, rate: st.rate,
+    startTime: Date.now(),
+    customer: document.getElementById('customerName').value || st.name,
+    players: document.getElementById('playersCount').value,
+    drinksTotal, drinksList,
+    allDrinks: [...drinksList],
+  };
+  document.getElementById('sessionModal').style.display = 'none';
+  refreshCard(st.id);
+  updateStats();
+  saveData();
+}
+
+function openCheckout(st) {
+  extraDrinks = {};
+  buildDrinksGrid('extraDrinksGrid', extraDrinks, 'updateCheckout');
+  updateCheckoutReceipt();
+  document.getElementById('checkoutModal').style.display = 'flex';
+}
+
+function updateCheckoutReceipt() {
+  const st = currentStation;
+  const s = sessions[st.id];
+  if (!s) return;
+  const timeAmt = calcTimeAmount(s);
+  const extraTotal = DRINKS.reduce((a,d)=>a+(extraDrinks[d.id]||0)*d.price,0);
+  const total = timeAmt + s.drinksTotal + extraTotal;
+  const elapsed = getElapsed(s.startTime);
+  let html = `
+    <div class="receipt-header">
+      <div class="receipt-logo">🎮 هايا جول ⚽</div>
+      <div style="font-size:12px;color:#6b7280;margin-top:4px;">${new Date().toLocaleString('ar-EG')}</div>
+    </div>
+    <div class="bill-row"><span>📍 ${s.stationName}</span><span style="color:#9ca3af">${s.customer}</span></div>
+    <div class="bill-row"><span>⏱️ الوقت</span><span style="color:#10b981;font-weight:700;">${formatTime(elapsed)}</span></div>
+    <div class="bill-row"><span>💰 إيجار الوقت</span><span style="color:#f59e0b;font-weight:700;">${timeAmt} جنيه</span></div>
+  `;
+  if (s.allDrinks && s.allDrinks.length > 0) {
+    s.allDrinks.forEach(d => {
+      html += `<div class="bill-row"><span>🥤 ${d.name} ×${d.qty}</span><span>${d.qty*d.price} جنيه</span></div>`;
+    });
+  }
+  if (extraTotal > 0) {
+    DRINKS.filter(d=>extraDrinks[d.id]>0).forEach(d=>{
+      html += `<div class="bill-row"><span>🥤 ${d.name} ×${extraDrinks[d.id]} (إضافي)</span><span>${extraDrinks[d.id]*d.price} جنيه</span></div>`;
+    });
+  }
+  html += `<div class="bill-total"><span>الإجمالي</span><span>${total} جنيه</span></div>`;
+  document.getElementById('receiptContent').innerHTML = html;
+}
+
+
+function saveCurrentDrinks() {
+  const st = currentStation;
+  const s = sessions[st.id];
+  if (!s) return;
+
+  DRINKS.filter(d=>extraDrinks[d.id]>0).forEach(d=>{
+    const qty = extraDrinks[d.id];
+
+    const existing = s.allDrinks.find(x=>x.id===d.id);
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      s.allDrinks.push({...d, qty});
+    }
+
+    s.drinksTotal += qty * d.price;
+  });
+
+  extraDrinks = {};
+  buildDrinksGrid('extraDrinksGrid', extraDrinks, 'updateCheckout');
+
+  saveData();
+  updateCheckoutReceipt();
+  tickAll();
+
+  alert('تم حفظ المشاريب على الجلسة ✅');
+}
+
+
+function finalCheckout() {
+  const st = currentStation;
+  const s = sessions[st.id];
+  const extraTotal = DRINKS.reduce((a,d)=>a+(extraDrinks[d.id]||0)*d.price,0);
+  const extraList = DRINKS.filter(d=>extraDrinks[d.id]>0).map(d=>({...d,qty:extraDrinks[d.id]}));
+  const timeAmt = calcTimeAmount(s);
+  const total = timeAmt + s.drinksTotal + extraTotal;
+  history.push({
+    ...s, endTime: Date.now(),
+    extraDrinks: extraList, extraTotal,
+    finalTotal: total,
+    timeAmt,
+  });
+  delete sessions[st.id];
+  document.getElementById('checkoutModal').style.display = 'none';
+  refreshCard(st.id);
+  updateStats();
+  saveData();
+}
+
+function refreshCard(id) {
+  const st = [...ROOMS,...PS].find(x=>x.id===id);
+  if (!st) return;
+  const card = document.getElementById('card_'+id);
+  if (!card) return;
+  const s = sessions[id];
+  card.className = 'station-card' + (s?' active':' free');
+  document.getElementById('dot_'+id).style.background = s ? '#10b981' : '#374151';
+  if (!s) {
+    document.getElementById('timer_'+id).textContent = '00:00:00';
+    document.getElementById('amount_'+id).textContent = 'فاضي';
+  }
+}
+
+function updateStats() {
+  const roomRev = history.filter(h=>h.type==='room').reduce((a,h)=>a+h.finalTotal,0);
+  const psRev = history.filter(h=>h.type==='ps').reduce((a,h)=>a+h.finalTotal,0);
+  const drinksRev = history.reduce((a,h)=>a+h.drinksTotal+h.extraTotal,0);
+  const barRev = barOrders.filter(o=>o.paid).reduce((a,o)=>a+o.total,0);
+
+  document.getElementById('stat-total').textContent = roomRev + psRev + barRev;
+  document.getElementById('stat-sessions').textContent = history.length;
+  document.getElementById('stat-rooms').textContent = roomRev;
+  document.getElementById('stat-ps').textContent = psRev;
+  document.getElementById('stat-drinks').textContent = drinksRev + barRev;
+  document.getElementById('stat-active').textContent = Object.keys(sessions).length;
+  document.getElementById('stat-daily').textContent = getTodayRevenue();
+  document.getElementById('stat-monthly').textContent = getMonthRevenue();
+
+  saveData();
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  if (!history.length) { el.innerHTML = '<div class="empty-state">مفيش جلسات منتهية لسه</div>'; return; }
+  el.innerHTML = '<div class="section-title" style="margin-top:8px">📋 سجل الجلسات</div>' +
+    history.slice().reverse().map(h=>`
+      <div class="order-row">
+        <div>
+          <div style="font-size:13px;font-weight:600">${h.stationName} — ${h.customer}</div>
+          <div style="font-size:11px;color:#6b7280">${formatTime(Math.floor((h.endTime-h.startTime)/1000))}</div>
+        </div>
+        <div style="font-size:15px;font-weight:800;color:#f59e0b">${h.finalTotal} ج</div>
+      </div>
+    `).join('');
+}
+
+function openBarOrder() {
+  barDrinksSelected = {};
+  document.getElementById('barCustomer').value = '';
+  buildDrinksGrid('barDrinksGrid', barDrinksSelected, 'none');
+  document.getElementById('barModal').style.display = 'flex';
+}
+
+function submitBarOrder() {
+  const total = DRINKS.reduce((a,d)=>a+(barDrinksSelected[d.id]||0)*d.price,0);
+  const items = DRINKS.filter(d=>barDrinksSelected[d.id]>0).map(d=>({...d,qty:barDrinksSelected[d.id]}));
+  if (!items.length) { alert('اختار مشروب الأول!'); return; }
+  barOrders.push({
+    id: Date.now(), customer: document.getElementById('barCustomer').value||'طاولة',
+    items, total, paid: false, time: new Date().toLocaleTimeString('ar-EG')
+  });
+  document.getElementById('barModal').style.display = 'none';
+  renderBarOrders();
+  saveData();
+}
+
+function renderBarOrders() {
+  const el = document.getElementById('barOrdersList');
+  const open = barOrders.filter(o=>!o.paid);
+  if (!open.length) { el.innerHTML = '<div class="empty-state">مفيش طلبات دلوقتي</div>'; return; }
+  el.innerHTML = open.map(o=>`
+    <div class="order-row">
+      <div>
+        <div style="font-size:13px;font-weight:600">${o.customer}</div>
+        <div style="font-size:11px;color:#6b7280">${o.items.map(i=>i.name+' ×'+i.qty).join(' · ')}</div>
+        <div style="font-size:10px;color:#4b5563">${o.time}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <span style="font-size:14px;font-weight:800;color:#f59e0b">${o.total} ج</span>
+        <button onclick="payBarOrder(${o.id})" style="background:#10b981;border:none;color:#fff;border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:Tajawal,sans-serif">تحصيل</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function payBarOrder(id) {
+  const o = barOrders.find(x=>x.id===id);
+  if (o) { o.paid = true; }
+  renderBarOrders();
+  updateStats();
+  saveData();
+}
+
+function showTab(tab) {
+  ['floor1Tab','floor2Tab','barTab','statsTab'].forEach(t=>document.getElementById(t).style.display='none');
+  document.getElementById(tab+'Tab').style.display='block';
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.remove('active'));
+  const idx = {floor1:0,floor2:1,bar:2,stats:3}[tab];
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  if (tab==='bar') renderBarOrders();
+  if (tab==='stats') updateStats();
+}
+
+function closeModal() {
+  document.getElementById('sessionModal').style.display = 'none';
+}
+
+function tickAll() {
+  [...ROOMS,...PS].forEach(st=>{
+    const s = sessions[st.id];
+    if (!s) return;
+    const el = document.getElementById('timer_'+st.id);
+    const am = document.getElementById('amount_'+st.id);
+    if (el) el.textContent = formatTime(getElapsed(s.startTime));
+    if (am) am.textContent = calcAmount(s) + ' ج';
+  });
+  if (document.getElementById('checkoutModal').style.display !== 'none') updateCheckoutReceipt();
+}
+
+loadData();
+buildGrid(PS, 'psGrid');
+buildGrid(ROOMS, 'roomsGrid');
+setInterval(tickAll, 1000);
+</script>
